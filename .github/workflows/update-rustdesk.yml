@@ -27,7 +27,7 @@ jobs:
           B=https://github.com/rustdesk/rustdesk/releases/download/$V/rustdesk-$V
           for s in x86_64.exe x86_64.msi x86_64.deb x86_64.dmg aarch64.dmg \
                    aarch64.exe aarch64.deb universal-signed.apk x86-sciter.exe; do
-            code=$(curl -sL -r 0-0 -o /dev/null -w "%{http_code}" "$B-$s")
+            code=$(curl -sL --max-time 20 -r 0-0 -o /dev/null -w "%{http_code}" "$B-$s")
             [ "$code" = "200" ] || [ "$code" = "206" ] || { echo "Missing: $s ($code)"; exit 1; }
           done
       - name: Update and commit
