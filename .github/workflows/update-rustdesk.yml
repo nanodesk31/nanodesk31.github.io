@@ -1,0 +1,40 @@
+name: Update RustDesk version
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare versions
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST=$(gh api repos/rustdesk/rustdesk/releases/latest --jq .tag_name)
+          LATEST=${LATEST#v}
+          CURRENT=$(grep -oP 'var VERSION = "\K[^"]+' index.html)
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+      - name: Verify assets exist
+        if: steps.v.outputs.latest != steps.v.outputs.current
+        run: |
+          V=${{ steps.v.outputs.latest }}
+          B=https://github.com/rustdesk/rustdesk/releases/download/$V/rustdesk-$V
+          for s in x86_64.exe x86_64.msi x86_64.deb x86_64.dmg aarch64.dmg \
+                   aarch64.exe aarch64.deb universal-signed.apk x86-sciter.exe; do
+            code=$(curl -sL -r 0-0 -o /dev/null -w "%{http_code}" "$B-$s")
+            [ "$code" = "200" ] || [ "$code" = "206" ] || { echo "Missing: $s ($code)"; exit 1; }
+          done
+      - name: Update and commit
+        if: steps.v.outputs.latest != steps.v.outputs.current
+        run: |
+          sed -i "s/var VERSION = \".*\";/var VERSION = \"${{ steps.v.outputs.latest }}\";/" index.html
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git commit -am "Update RustDesk to ${{ steps.v.outputs.latest }}"
+          git push
