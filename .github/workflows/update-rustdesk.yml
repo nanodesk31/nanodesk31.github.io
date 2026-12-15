@@ -38,3 +38,14 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git commit -am "Update RustDesk to ${{ steps.v.outputs.latest }}"
           git push
+      - name: Keep workflow alive
+        run: |
+          LAST=$(git log -1 --format=%ct)
+          AGE=$(( ( $(date +%s) - LAST ) / 86400 ))
+          echo "Dernier commit il y a $AGE jours"
+          if [ "$AGE" -ge 45 ]; then
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git commit --allow-empty -m "Keepalive: prevent scheduled workflow from being disabled"
+            git push
+          fi
